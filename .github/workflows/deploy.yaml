@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,9 +30,10 @@ jobs:
           tags: ghcr.io/perigoose/ladournat-web:latest
 
   deploy:
-    # Run only if the build job succeeded
     needs: build
     runs-on: ubuntu-latest
+    # Deploy only uses SSH secrets, no GitHub API access needed
+    permissions: {}
     steps:
       - name: Deploy over SSH
         # Expose secrets as env vars, masked as *** in logs
