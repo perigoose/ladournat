@@ -1,3 +1,4 @@
+# Only allow search engines and link previews
 User-agent: *
 Disallow: /
 
