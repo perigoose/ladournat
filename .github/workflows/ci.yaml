@@ -1,28 +1,39 @@
-name: deploy
+name: CI/CD
 
 on:
   push:
     branches: [main]
+  pull_request:
 
 permissions:
   contents: read
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
   build:
+    needs: check
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
-      # Fetch the repo code into the runner
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Log in to GHCR with the token GitHub creates for each run
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # Build web/Dockerfile and push the image
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ./web
@@ -32,11 +43,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    # Deploy only uses SSH secrets, no GitHub API access needed
     permissions: {}
     steps:
       - name: Deploy over SSH
-        # Expose secrets as env vars, masked as *** in logs
         env:
           SSH_KEY: ${{ secrets.LADOURNAT_DEPLOY_KEY }}
           KNOWN_HOSTS: ${{ secrets.LADOURNAT_KNOWN_HOSTS }}
