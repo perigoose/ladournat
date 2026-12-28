@@ -16,3 +16,8 @@ updates:
     directory: /web
     schedule:
       interval: weekly
+    groups:
+      npm-minor-patch:
+        update-types:
+          - minor
+          - patch
